@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EspantaD&iacute;vida | Vis&atilde;o Geral</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg bg-white border-bottom">
+      <div class="container">
+        <div class="brand-block">
+          <a class="navbar-brand fw-semibold" href="index.html">EspantaD&iacute;vida</a>
+          <span>Sistema demonstrativo de diagn&oacute;stico financeiro</span>
+        </div>
+        <div class="app-nav" role="navigation" aria-label="Navegacao da demo">
+          <button class="app-nav-button active" type="button" data-view-target="dashboard-view">Vis&atilde;o Geral</button>
+          <button class="app-nav-button" type="button" data-view-target="transactions-view">Movimenta&ccedil;&otilde;es</button>
+          <button class="app-nav-button" type="button" data-view-target="debts-view">D&iacute;vidas</button>
+          <button class="app-nav-button" type="button" data-view-target="planning-view">Planejamento</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container py-4">
+      <div class="alert d-none" id="action-feedback" role="status" aria-live="polite"></div>
+
+      <section class="app-view active" id="dashboard-view">
+        <section class="executive-summary mb-4" aria-live="polite">
+          <div class="executive-main">
+            <p class="section-label">Resumo Executivo</p>
+            <h1>Sua situa&ccedil;&atilde;o financeira</h1>
+            <div class="stage-line">
+              <strong id="stage-label">Carregando...</strong>
+              <span class="stage-badge" id="stage-badge">Demo</span>
+            </div>
+            <p id="stage-summary" class="hero-summary">Buscando os dados da demonstra&ccedil;&atilde;o.</p>
+            <div class="stage-indicator" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+          <div class="executive-grid" aria-label="Resumo dos principais sinais financeiros">
+            <article class="executive-card">
+              <span>Principal risco</span>
+              <strong id="executive-risk">--</strong>
+            </article>
+            <article class="executive-card">
+              <span>Pr&oacute;xima a&ccedil;&atilde;o</span>
+              <strong id="executive-action">--</strong>
+            </article>
+            <article class="executive-card">
+              <span>Margem dispon&iacute;vel</span>
+              <strong id="executive-margin">--</strong>
+            </article>
+            <article class="executive-card">
+              <span>Proje&ccedil;&atilde;o</span>
+              <strong id="executive-projection">--</strong>
+            </article>
+          </div>
+          <div class="diagnosis-explain">
+            <h2>Por que esse diagn&oacute;stico?</h2>
+            <div class="reason-list" id="diagnosis-reasons">
+              <p class="empty-state">Carregando raz&otilde;es do diagn&oacute;stico...</p>
+            </div>
+          </div>
+          <div class="ai-explanation-panel">
+            <div>
+              <h2>Entenda seu diagn&oacute;stico</h2>
+              <p>O diagn&oacute;stico &eacute; calculado pelo sistema. A explica&ccedil;&atilde;o abaixo apenas traduz os resultados j&aacute; encontrados.</p>
+            </div>
+            <button class="btn btn-outline-primary" type="button" id="explain-diagnosis">Explicar com IA</button>
+            <p class="explanation-source d-none" id="explanation-source"></p>
+            <div class="explanation-output d-none" id="explanation-output"></div>
+          </div>
+        </section>
+
+      <div class="alert alert-danger d-none" id="dashboard-error" role="alert">
+        N&atilde;o foi poss&iacute;vel carregar a demonstra&ccedil;&atilde;o agora. Inicie a API localmente e tente novamente.
+      </div>
+
+      <section class="metrics-grid mb-4" id="metrics-grid" aria-label="Metricas principais">
+        <article class="metric-card metric-income">
+          <span>Renda</span>
+          <strong id="metric-income">--</strong>
+          <small>Entradas do m&ecirc;s</small>
+        </article>
+        <article class="metric-card metric-expense">
+          <span>Despesas</span>
+          <strong id="metric-expenses">--</strong>
+          <small>Gastos registrados</small>
+        </article>
+        <article class="metric-card metric-debt">
+          <span>D&iacute;vidas</span>
+          <strong id="metric-debts">--</strong>
+          <small>Saldo ativo</small>
+        </article>
+        <article class="metric-card metric-margin">
+          <span>Margem</span>
+          <strong id="metric-margin">--</strong>
+          <small>Sobra ap&oacute;s compromissos</small>
+        </article>
+      </section>
+
+      <section class="dashboard-layout">
+        <div class="dashboard-main">
+          <section class="content-panel mb-4">
+            <p class="section-label">Radar Financeiro</p>
+            <div class="insight-list" id="insight-list">
+              <p class="text-body-secondary mb-0">Carregando radar...</p>
+            </div>
+          </section>
+
+          <section class="content-panel mb-4">
+            <p class="section-label">Jornada de recupera&ccedil;&atilde;o</p>
+            <div class="recovery-journey" id="recovery-journey">
+              <div class="journey-step" data-stage="CRITICAL">Cr&iacute;tico</div>
+              <div class="journey-step" data-stage="STABILIZATION">Estabiliza&ccedil;&atilde;o</div>
+              <div class="journey-step" data-stage="CONTROL">Controle</div>
+              <div class="journey-step" data-stage="RECOVERY">Recupera&ccedil;&atilde;o</div>
+            </div>
+          </section>
+
+          <section class="content-panel mb-4">
+            <div class="panel-heading">
+              <div>
+                <p class="section-label">Evolu&ccedil;&atilde;o financeira</p>
+                <h2>Hist&oacute;rico mensal</h2>
+              </div>
+            </div>
+            <p class="history-empty d-none" id="history-empty">Ainda n&atilde;o h&aacute; hist&oacute;rico suficiente para exibir.</p>
+            <div class="history-grid">
+              <article class="chart-panel" aria-label="Evolucao mensal de renda, despesas e margem">
+                <h3>Renda, despesas e margem</h3>
+                <div class="chart-box">
+                  <canvas id="monthly-history-chart"></canvas>
+                </div>
+              </article>
+              <article class="chart-panel" aria-label="Despesas por categoria no mes atual">
+                <h3>Categorias do m&ecirc;s atual</h3>
+                <div class="chart-box">
+                  <canvas id="category-chart"></canvas>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="content-panel mb-4">
+            <div class="panel-heading">
+              <div>
+                <p class="section-label">Comprometimento</p>
+                <h2>Como a renda est&aacute; sendo usada</h2>
+              </div>
+              <span id="period-label">--</span>
+            </div>
+
+            <div class="commitment-row">
+              <div class="d-flex justify-content-between gap-3">
+                <span>Despesas</span>
+                <strong id="expense-percentage">--</strong>
+              </div>
+              <div class="progress" role="progressbar" aria-label="Percentual de despesas">
+                <div class="progress-bar" id="expense-bar"></div>
+              </div>
+            </div>
+
+            <div class="commitment-row">
+              <div class="d-flex justify-content-between gap-3">
+                <span>Pagamentos de d&iacute;vidas</span>
+                <strong id="debt-percentage">--</strong>
+              </div>
+              <div class="progress" role="progressbar" aria-label="Percentual de dividas">
+                <div class="progress-bar debt-bar" id="debt-bar"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="dashboard-side">
+          <section class="content-panel mb-4">
+            <p class="section-label">Compra planejada</p>
+            <div class="purchase-plan" id="purchase-plan">
+              <p class="text-body-secondary mb-0">Carregando compra planejada...</p>
+            </div>
+          </section>
+
+          <section class="content-panel mb-4">
+            <p class="section-label">Suas d&iacute;vidas</p>
+            <div class="debt-list" id="debt-list">
+              <p class="text-body-secondary mb-0">Carregando d&iacute;vidas...</p>
+            </div>
+          </section>
+
+          <section class="content-panel next-step-panel">
+            <p class="section-label">Seu pr&oacute;ximo passo</p>
+            <p id="next-step" class="mb-0">Aguardando diagn&oacute;stico.</p>
+          </section>
+        </aside>
+      </section>
+      </section>
+
+      <section class="app-view" id="transactions-view">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">Movimenta&ccedil;&otilde;es</p>
+            <h2>Movimenta&ccedil;&otilde;es</h2>
+            <p>Receitas e despesas utilizadas no seu diagn&oacute;stico financeiro.</p>
+          </div>
+          <button class="btn btn-outline-secondary" type="button" id="export-transactions-csv">Exportar CSV</button>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="content-panel">
+            <h3 class="panel-title">Adicionar movimenta&ccedil;&atilde;o</h3>
+            <form id="transaction-form" class="form-grid">
+              <div>
+                <label class="form-label" for="transaction-type">Tipo</label>
+                <select class="form-select" id="transaction-type" name="transaction_type" required>
+                  <option value="expense">Despesa</option>
+                  <option value="income">Receita</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="transaction-description">Descri&ccedil;&atilde;o</label>
+                <input class="form-control" id="transaction-description" name="description" maxlength="160" placeholder="Ex.: Mercado, sal&aacute;rio, transporte" required>
+              </div>
+              <div>
+                <label class="form-label" for="transaction-amount">Valor</label>
+                <input class="form-control" id="transaction-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+              </div>
+              <div id="transaction-category-group">
+                <label class="form-label" for="transaction-category">Categoria</label>
+                <select class="form-select" id="transaction-category" name="category">
+                  <option value="Alimentacao">Alimenta&ccedil;&atilde;o</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Moradia">Moradia</option>
+                  <option value="Saude">Sa&uacute;de</option>
+                  <option value="Educacao">Educa&ccedil;&atilde;o</option>
+                  <option value="Lazer">Lazer</option>
+                  <option value="Assinaturas">Assinaturas</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="transaction-date">Data</label>
+                <input class="form-control" id="transaction-date" name="transaction_date" type="date" required>
+                <div class="form-text">Use o m&ecirc;s atual da demo para ver o dashboard mudar na hora.</div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Adicionar</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="content-panel">
+            <h3 class="panel-title">Movimenta&ccedil;&otilde;es cadastradas</h3>
+            <div class="record-list" id="transaction-list">
+              <p class="text-body-secondary mb-0">Carregando movimenta&ccedil;&otilde;es...</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="app-view" id="debts-view">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">D&iacute;vidas</p>
+            <h2>D&iacute;vidas e compromissos</h2>
+            <p>Acompanhe o impacto dos compromissos na sua recupera&ccedil;&atilde;o.</p>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="content-panel">
+            <h3 class="panel-title">Cadastrar ou editar d&iacute;vida</h3>
+            <form id="debt-form" class="form-grid">
+              <input type="hidden" id="debt-id" name="id">
+              <div>
+                <label class="form-label" for="debt-name">Nome</label>
+                <input class="form-control" id="debt-name" name="name" maxlength="160" placeholder="Ex.: Cart&atilde;o de cr&eacute;dito" required>
+              </div>
+              <div>
+                <label class="form-label" for="debt-current-amount">Valor atual</label>
+                <input class="form-control" id="debt-current-amount" name="current_amount" type="number" min="0" step="0.01" placeholder="0,00" required>
+              </div>
+              <div>
+                <label class="form-label" for="debt-monthly-payment">Pagamento mensal</label>
+                <input class="form-control" id="debt-monthly-payment" name="monthly_payment" type="number" min="0" step="0.01" placeholder="0,00" required>
+              </div>
+              <div>
+                <label class="form-label" for="debt-due-day">Vencimento</label>
+                <input class="form-control" id="debt-due-day" name="due_day" type="number" min="1" max="31" step="1" required>
+              </div>
+              <div>
+                <label class="form-label" for="debt-status">Status</label>
+                <select class="form-select" id="debt-status" name="status" required>
+                  <option value="active">Ativa</option>
+                  <option value="paused">Pausada</option>
+                  <option value="paid">Paga</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Salvar d&iacute;vida</button>
+                <button class="btn btn-outline-secondary d-none" type="button" id="debt-cancel-edit">Cancelar edi&ccedil;&atilde;o</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="content-panel">
+            <h3 class="panel-title">D&iacute;vidas cadastradas</h3>
+            <div class="record-list" id="debt-management-list">
+              <p class="text-body-secondary mb-0">Carregando d&iacute;vidas...</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="app-view" id="planning-view">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">Planejamento</p>
+            <h2>Planejamento de objetivos</h2>
+            <p>Veja como suas metas se encaixam na sua situa&ccedil;&atilde;o financeira atual.</p>
+          </div>
+          <div class="reset-actions">
+            <button class="btn btn-outline-danger" type="button" id="reset-demo">Restaurar demonstra&ccedil;&atilde;o</button>
+            <span class="reset-hint d-none" id="reset-demo-hint">Clique novamente para confirmar.</span>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="content-panel">
+            <h3 class="panel-title">Meta de economia</h3>
+            <p class="empty-state compact" id="savings-goal-state">Carregando meta...</p>
+            <form id="savings-goal-form" class="form-grid">
+              <div>
+                <label class="form-label" for="savings-name">Nome</label>
+                <input class="form-control" id="savings-name" name="name" maxlength="160" placeholder="Ex.: Reserva inicial" required>
+              </div>
+              <div>
+                <label class="form-label" for="savings-target">Valor alvo</label>
+                <input class="form-control" id="savings-target" name="target_amount" type="number" min="0.01" step="0.01" required>
+              </div>
+              <div>
+                <label class="form-label" for="savings-current">Valor atual</label>
+                <input class="form-control" id="savings-current" name="current_amount" type="number" min="0" step="0.01" required>
+              </div>
+              <div>
+                <label class="form-label" for="savings-monthly">Economia mensal</label>
+                <input class="form-control" id="savings-monthly" name="monthly_saving" type="number" min="0" step="0.01" required>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Salvar meta</button>
+                <button class="btn btn-outline-danger" type="button" id="delete-savings-goal">Remover meta</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="content-panel">
+            <h3 class="panel-title">Compra planejada</h3>
+            <p class="empty-state compact" id="purchase-goal-state">Carregando compra planejada...</p>
+            <form id="purchase-goal-form" class="form-grid">
+              <div>
+                <label class="form-label" for="purchase-name">Nome</label>
+                <input class="form-control" id="purchase-name" name="name" maxlength="160" placeholder="Ex.: Notebook para estudos" required>
+              </div>
+              <div>
+                <label class="form-label" for="purchase-target">Valor alvo</label>
+                <input class="form-control" id="purchase-target" name="target_amount" type="number" min="0.01" step="0.01" required>
+              </div>
+              <div>
+                <label class="form-label" for="purchase-monthly">Economia mensal</label>
+                <input class="form-control" id="purchase-monthly" name="monthly_saving" type="number" min="0.01" step="0.01" required>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Salvar compra</button>
+                <button class="btn btn-outline-danger" type="button" id="delete-purchase-goal">Remover compra</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      EspantaD&iacute;vida &eacute; um projeto demonstrativo de portf&oacute;lio e n&atilde;o constitui uma ferramenta financeira pronta para uso ou aconselhamento financeiro.
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

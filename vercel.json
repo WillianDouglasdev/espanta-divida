@@ -1,0 +1,45 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/demo/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/profiles/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/transactions/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/debts/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/health/(.*)",
+      "destination": "/api/main.py"
+    },
+    {
+      "source": "/app",
+      "destination": "/frontend/app.html"
+    },
+    {
+      "source": "/",
+      "destination": "/frontend/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/frontend/$1"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+.env
+.env.*
+!.env.example
+
+# Local instructions for AI coding agents.
+AGENTS.md
+
+.DS_Store
+Thumbs.db
+
+node_modules/
+dist/
+build/
+
+.vercel/

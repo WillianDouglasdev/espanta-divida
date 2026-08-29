@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from api.routes import debts, demo, goals, profiles, transactions
 from api.services.errors import DatabaseOperationError, ResourceNotFoundError
@@ -12,6 +14,8 @@ LOCAL_DEMO_ORIGINS = [
     "http://127.0.0.1:5500",
     "http://localhost:5500",
 ]
+BASE_DIR = Path(__file__).resolve().parents[1]
+FRONTEND_DIR = BASE_DIR / "frontend"
 
 
 def get_allowed_origins() -> list[str]:
@@ -44,6 +48,8 @@ app.include_router(transactions.router)
 app.include_router(debts.router)
 app.include_router(goals.router)
 app.include_router(demo.router)
+app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
+app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
 
 
 @app.exception_handler(ResourceNotFoundError)
@@ -80,11 +86,13 @@ async def supabase_config_error_handler(
 
 
 @app.get("/")
-def read_root() -> dict[str, str]:
-    return {
-        "app": "EspantaDivida",
-        "message": "Entenda sua situacao. Planeje sua recuperacao.",
-    }
+def read_root() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/app")
+def read_app() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "app.html")
 
 
 @app.get("/health")

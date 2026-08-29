@@ -14,11 +14,30 @@ def test_health_check_returns_ok() -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_root_returns_project_identity() -> None:
+def test_root_serves_landing_page() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json()["app"] == "EspantaDivida"
+    assert "text/html" in response.headers["content-type"]
+    assert "EspantaD&iacute;vida" in response.text
+
+
+def test_app_route_serves_demo_page() -> None:
+    response = client.get("/app")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "dashboard-view" in response.text
+
+
+def test_frontend_static_assets_are_served_by_fastapi() -> None:
+    css_response = client.get("/css/styles.css")
+    js_response = client.get("/js/app.js")
+
+    assert css_response.status_code == 200
+    assert "text/css" in css_response.headers["content-type"]
+    assert js_response.status_code == 200
+    assert "javascript" in js_response.headers["content-type"]
 
 
 def test_database_health_check_reports_configuration_state() -> None:

@@ -1,4 +1,5 @@
 import json
+import tomllib
 from pathlib import Path
 
 
@@ -9,31 +10,25 @@ def load_vercel_config() -> dict:
     return json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
 
 
-def test_vercel_config_exposes_landing_and_app_routes() -> None:
+def load_pyproject_config() -> dict:
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def test_vercel_config_uses_fastapi_native_routing_without_internal_rewrites() -> None:
     config = load_vercel_config()
-    rewrites = config["rewrites"]
 
     assert config["cleanUrls"] is True
-    assert {"source": "/", "destination": "/frontend/index.html"} in rewrites
-    assert {"source": "/app", "destination": "/frontend/app.html"} in rewrites
+    assert "rewrites" not in config
 
 
-def test_vercel_config_routes_current_fastapi_surface() -> None:
-    rewrites = load_vercel_config()["rewrites"]
-    route_sources = {rewrite["source"] for rewrite in rewrites}
+def test_pyproject_declares_vercel_fastapi_entrypoint() -> None:
+    config = load_pyproject_config()
 
-    for source in (
-        "/demo/(.*)",
-        "/profiles/(.*)",
-        "/transactions/(.*)",
-        "/debts/(.*)",
-        "/health",
-        "/health/(.*)",
-    ):
-        assert source in route_sources
+    assert config["project"]["scripts"]["app"] == "api.main:app"
 
 
-def test_vercel_static_fallback_stays_last() -> None:
-    rewrites = load_vercel_config()["rewrites"]
+def test_pyproject_preserves_pytest_configuration() -> None:
+    config = load_pyproject_config()
 
-    assert rewrites[-1] == {"source": "/(.*)", "destination": "/frontend/$1"}
+    assert config["tool"]["pytest"]["ini_options"]["pythonpath"] == ["."]
+    assert config["tool"]["pytest"]["ini_options"]["testpaths"] == ["tests"]

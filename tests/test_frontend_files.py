@@ -111,6 +111,18 @@ def test_dashboard_frontend_handles_public_read_only_mode() -> None:
     assert "preventPublicWrite" in js
 
 
+def test_diagnosis_reason_marker_layout_keeps_icon_centered() -> None:
+    css = read_frontend_file("css/styles.css")
+
+    assert ".reason-mark" in css
+    assert "display: inline-flex;" in css
+    assert "align-items: center;" in css
+    assert "justify-content: center;" in css
+    assert "flex: 0 0 28px;" in css
+    assert ".reason-item > div > span" in css
+    assert ".reason-item span {\n  color: var(--ed-muted);" not in css
+
+
 def test_dashboard_uses_chartjs_cdn_without_npm_bundle() -> None:
     html = read_frontend_file("app.html")
 

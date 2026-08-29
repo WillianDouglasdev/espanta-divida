@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Response, status
 from api.schemas.transactions import TransactionCreate, TransactionCreateResult, TransactionRead, TransactionUpdate
 from api.services.csv_export_service import transactions_to_csv
 from api.services.data_service import FinanceDataService, get_finance_data_service
+from api.services.public_demo_guard import require_writable_demo
 
 router = APIRouter(tags=["transactions"])
 
@@ -36,6 +37,7 @@ def list_transactions(
     "/profiles/{profile_id}/transactions",
     response_model=TransactionCreateResult,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_writable_demo)],
 )
 def create_transaction(
     profile_id: UUID,
@@ -45,7 +47,11 @@ def create_transaction(
     return {"transactions": service.create_transaction(profile_id, transaction)}
 
 
-@router.patch("/transactions/{transaction_id}", response_model=TransactionRead)
+@router.patch(
+    "/transactions/{transaction_id}",
+    response_model=TransactionRead,
+    dependencies=[Depends(require_writable_demo)],
+)
 def update_transaction(
     transaction_id: UUID,
     transaction: TransactionUpdate,
@@ -54,7 +60,11 @@ def update_transaction(
     return service.update_transaction(transaction_id, transaction)
 
 
-@router.delete("/transactions/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/transactions/{transaction_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_writable_demo)],
+)
 def delete_transaction(
     transaction_id: UUID,
     service: FinanceDataService = Depends(get_finance_data_service),

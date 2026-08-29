@@ -157,6 +157,130 @@ def test_profile_can_be_created_or_updated_and_fetched(client: TestClient) -> No
     assert get_response.json()["display_name"] == "Perfil teste"
 
 
+def test_write_endpoint_remains_available_in_development(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "development")
+
+    response = client.post(
+        f"/profiles/{PROFILE_ID}/transactions",
+        json={
+            "transaction_type": "expense",
+            "description": "Mercado",
+            "amount": "120.50",
+            "category": "Alimentacao",
+            "transaction_date": "2026-08-10",
+        },
+    )
+
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "json_body"),
+    [
+        (
+            "put",
+            f"/profiles/{PROFILE_ID}",
+            {"display_name": "Perfil", "monthly_income": "4200.00"},
+        ),
+        (
+            "post",
+            f"/profiles/{PROFILE_ID}/transactions",
+            {
+                "transaction_type": "expense",
+                "description": "Mercado",
+                "amount": "120.50",
+                "category": "Alimentacao",
+                "transaction_date": "2026-08-10",
+            },
+        ),
+        (
+            "patch",
+            f"/transactions/{TRANSACTION_ID}",
+            {"amount": "130.00"},
+        ),
+        ("delete", f"/transactions/{TRANSACTION_ID}", None),
+        (
+            "post",
+            f"/profiles/{PROFILE_ID}/debts",
+            {
+                "name": "Cartao",
+                "current_amount": "1500.00",
+                "monthly_payment": "250.00",
+                "due_day": 12,
+            },
+        ),
+        (
+            "patch",
+            f"/debts/{DEBT_ID}",
+            {"current_amount": "1200.00"},
+        ),
+        ("delete", f"/debts/{DEBT_ID}", None),
+        (
+            "put",
+            f"/profiles/{PROFILE_ID}/savings-goal",
+            {
+                "name": "Reserva",
+                "target_amount": "1500.00",
+                "current_amount": "300.00",
+                "monthly_saving": "200.00",
+            },
+        ),
+        ("delete", f"/profiles/{PROFILE_ID}/savings-goal", None),
+        (
+            "put",
+            f"/profiles/{PROFILE_ID}/purchase-goal",
+            {
+                "name": "Notebook",
+                "target_amount": "3200.00",
+                "monthly_saving": "300.00",
+            },
+        ),
+        ("delete", f"/profiles/{PROFILE_ID}/purchase-goal", None),
+        ("post", "/demo/reset", None),
+    ],
+)
+def test_write_endpoints_are_blocked_in_production(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    path: str,
+    json_body: dict | None,
+    ) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+
+    if json_body is None:
+        response = getattr(client, method)(path)
+    else:
+        response = getattr(client, method)(path, json=json_body)
+
+    assert response.status_code == 403
+    assert response.json() == {
+        "detail": "A demonstração pública é somente leitura.",
+    }
+
+
+def test_read_endpoints_remain_available_in_production(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+
+    list_response = client.get(f"/profiles/{PROFILE_ID}/transactions")
+    csv_response = client.get(f"/profiles/{PROFILE_ID}/transactions.csv")
+    mode_response = client.get("/demo/mode")
+
+    assert list_response.status_code == 200
+    assert csv_response.status_code == 200
+    assert mode_response.status_code == 200
+    assert mode_response.json() == {
+        "read_only": True,
+        "message": "A demonstração pública é somente leitura.",
+    }
+
+
 def test_transaction_can_be_created_listed_and_deleted(client: TestClient) -> None:
     create_response = client.post(
         f"/profiles/{PROFILE_ID}/transactions",

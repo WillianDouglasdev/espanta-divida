@@ -25,6 +25,7 @@ def test_dashboard_has_required_demo_sections() -> None:
 
     for expected in (
         "Vis&atilde;o Geral",
+        "public-demo-banner",
         "Resumo Executivo",
         "Sua situa&ccedil;&atilde;o financeira",
         "executive-risk",
@@ -77,6 +78,7 @@ def test_dashboard_javascript_fetches_demo_endpoint() -> None:
     assert "window.ESPANTA_API_BASE_URL" in js
     assert "function apiUrl(path)" in js
     assert "/demo/dashboard" in js
+    assert "/demo/mode" in js
     assert "/demo/explanation" in js
     assert "renderError" in js
     assert "formatMoney" in js
@@ -95,6 +97,18 @@ def test_dashboard_javascript_fetches_demo_endpoint() -> None:
     assert "resetConfirmationPending" in js
     assert "resizeCharts" in js
     assert "AI_API_KEY" not in js
+    assert "SUPABASE_KEY" not in js
+    assert "SUPABASE_URL" not in js
+
+
+def test_dashboard_frontend_handles_public_read_only_mode() -> None:
+    html = read_frontend_file("app.html")
+    js = read_frontend_file("js/app.js")
+
+    assert "Modo demonstra&ccedil;&atilde;o p&uacute;blica" in html
+    assert "publicReadOnly" in js
+    assert "applyPublicDemoMode" in js
+    assert "preventPublicWrite" in js
 
 
 def test_dashboard_uses_chartjs_cdn_without_npm_bundle() -> None:

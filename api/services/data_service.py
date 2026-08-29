@@ -1,5 +1,6 @@
 import calendar
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -9,6 +10,14 @@ from api.schemas.profiles import ProfileUpsert
 from api.schemas.transactions import TransactionCreate, TransactionUpdate
 from api.services.errors import DatabaseOperationError, ResourceNotFoundError
 from api.services.supabase_client import get_supabase_client, is_supabase_configured
+
+MONEY_FIELDS_BY_TABLE = {
+    "profiles": {"monthly_income"},
+    "transactions": {"amount"},
+    "debts": {"current_amount", "monthly_payment"},
+    "savings_goals": {"target_amount", "current_amount", "monthly_saving"},
+    "purchase_goals": {"target_amount", "monthly_saving"},
+}
 
 
 class FinanceDataService:
@@ -24,7 +33,7 @@ class FinanceDataService:
         response = self._execute(
             self.client.table("profiles").upsert(payload).select("*").single()
         )
-        return self._single_result(response)
+        return self._single_result("profiles", response)
 
     def list_transactions(self, profile_id: UUID) -> list[dict[str, Any]]:
         response = self._execute(
@@ -33,12 +42,12 @@ class FinanceDataService:
             .eq("profile_id", str(profile_id))
             .order("transaction_date")
         )
-        return response.data or []
+        return self._list_result("transactions", response)
 
     def create_transaction(self, profile_id: UUID, transaction: TransactionCreate) -> list[dict[str, Any]]:
         payloads = self._transaction_payloads(profile_id, transaction)
         response = self._execute(self.client.table("transactions").insert(payloads).select("*"))
-        return response.data or []
+        return self._list_result("transactions", response)
 
     def update_transaction(self, transaction_id: UUID, transaction: TransactionUpdate) -> dict[str, Any]:
         payload = transaction.model_dump(mode="json", exclude_unset=True)
@@ -56,13 +65,13 @@ class FinanceDataService:
             .eq("profile_id", str(profile_id))
             .order("due_day")
         )
-        return response.data or []
+        return self._list_result("debts", response)
 
     def create_debt(self, profile_id: UUID, debt: DebtCreate) -> dict[str, Any]:
         payload = debt.model_dump(mode="json")
         payload["profile_id"] = str(profile_id)
         response = self._execute(self.client.table("debts").insert(payload).select("*").single())
-        return self._single_result(response)
+        return self._single_result("debts", response)
 
     def update_debt(self, debt_id: UUID, debt: DebtUpdate) -> dict[str, Any]:
         payload = debt.model_dump(mode="json", exclude_unset=True)
@@ -83,7 +92,7 @@ class FinanceDataService:
         if existing:
             return self._update_by_id("savings_goals", UUID(existing["id"]), payload)
         response = self._execute(self.client.table("savings_goals").insert(payload).select("*").single())
-        return self._single_result(response)
+        return self._single_result("savings_goals", response)
 
     def delete_current_savings_goal(self, profile_id: UUID) -> None:
         goal = self._get_current_goal("savings_goals", profile_id, "active")
@@ -99,7 +108,7 @@ class FinanceDataService:
         if existing:
             return self._update_by_id("purchase_goals", UUID(existing["id"]), payload)
         response = self._execute(self.client.table("purchase_goals").insert(payload).select("*").single())
-        return self._single_result(response)
+        return self._single_result("purchase_goals", response)
 
     def delete_planned_purchase_goal(self, profile_id: UUID) -> None:
         goal = self._get_current_goal("purchase_goals", profile_id, "planned")
@@ -112,7 +121,7 @@ class FinanceDataService:
         result = response.data
         if not result:
             raise ResourceNotFoundError(f"{table_name} not found.")
-        return result
+        return self._normalize_supabase_record(table_name, result)
 
     def _get_current_goal(self, table_name: str, profile_id: UUID, status: str) -> dict[str, Any]:
         result = self._find_current_goal(table_name, profile_id, status)
@@ -133,7 +142,9 @@ class FinanceDataService:
             .eq("status", status)
             .maybe_single()
         )
-        return response.data
+        if not response.data:
+            return None
+        return self._normalize_supabase_record(table_name, response.data)
 
     def _update_by_id(self, table_name: str, item_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
         response = self._execute(
@@ -145,7 +156,7 @@ class FinanceDataService:
         )
         if not response.data:
             raise ResourceNotFoundError(f"{table_name} not found.")
-        return response.data
+        return self._normalize_supabase_record(table_name, response.data)
 
     def _delete_by_id(self, table_name: str, item_id: UUID) -> None:
         self._get_required(table_name, item_id)
@@ -182,16 +193,35 @@ class FinanceDataService:
         day = min(original_date.day, calendar.monthrange(year, month)[1])
         return date(year, month, day)
 
-    @staticmethod
-    def _single_result(response: Any) -> dict[str, Any]:
+    @classmethod
+    def _list_result(cls, table_name: str, response: Any) -> list[dict[str, Any]]:
+        return [
+            cls._normalize_supabase_record(table_name, item)
+            for item in response.data or []
+        ]
+
+    @classmethod
+    def _single_result(cls, table_name: str, response: Any) -> dict[str, Any]:
         data = response.data
         if isinstance(data, list):
             if not data:
                 raise ResourceNotFoundError("Resource not found.")
-            return data[0]
+            return cls._normalize_supabase_record(table_name, data[0])
         if not data:
             raise ResourceNotFoundError("Resource not found.")
-        return data
+        return cls._normalize_supabase_record(table_name, data)
+
+    @staticmethod
+    def _normalize_supabase_record(table_name: str, record: dict[str, Any]) -> dict[str, Any]:
+        money_fields = MONEY_FIELDS_BY_TABLE.get(table_name, set())
+        normalized = dict(record)
+
+        for field_name in money_fields:
+            value = normalized.get(field_name)
+            if value is not None and not isinstance(value, Decimal):
+                normalized[field_name] = Decimal(str(value))
+
+        return normalized
 
     @staticmethod
     def _execute(query: Any) -> Any:

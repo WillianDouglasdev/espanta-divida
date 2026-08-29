@@ -1,5 +1,7 @@
 from typing import Any
 
+from api.services.data_service import FinanceDataService
+
 DEMO_PROFILE_KEY = "espanta-divida-demo"
 
 
@@ -15,7 +17,9 @@ class DemoRepository:
             .single()
             .execute()
         )
-        return response.data
+        if not response.data:
+            return None
+        return FinanceDataService._normalize_supabase_record("profiles", response.data)
 
     def list_transactions(self, profile_id: str) -> list[dict[str, Any]]:
         response = (
@@ -25,7 +29,10 @@ class DemoRepository:
             .order("transaction_date")
             .execute()
         )
-        return response.data or []
+        return [
+            FinanceDataService._normalize_supabase_record("transactions", item)
+            for item in response.data or []
+        ]
 
     def list_active_debts(self, profile_id: str) -> list[dict[str, Any]]:
         response = (
@@ -36,7 +43,10 @@ class DemoRepository:
             .order("due_day")
             .execute()
         )
-        return response.data or []
+        return [
+            FinanceDataService._normalize_supabase_record("debts", item)
+            for item in response.data or []
+        ]
 
     def get_active_savings_goal(self, profile_id: str) -> dict[str, Any] | None:
         response = (
@@ -47,7 +57,9 @@ class DemoRepository:
             .maybe_single()
             .execute()
         )
-        return response.data
+        if not response.data:
+            return None
+        return FinanceDataService._normalize_supabase_record("savings_goals", response.data)
 
     def get_planned_purchase_goal(self, profile_id: str) -> dict[str, Any] | None:
         response = (
@@ -58,4 +70,6 @@ class DemoRepository:
             .maybe_single()
             .execute()
         )
-        return response.data
+        if not response.data:
+            return None
+        return FinanceDataService._normalize_supabase_record("purchase_goals", response.data)

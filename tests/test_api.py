@@ -60,3 +60,19 @@ def test_profile_endpoint_without_supabase_config_uses_local_demo(monkeypatch) -
 
     assert response.status_code == 200
     assert response.json()["display_name"] == "Perfil demonstrativo"
+
+
+def test_public_demo_read_endpoints_remain_available_in_production(monkeypatch) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    get_supabase_client.cache_clear()
+
+    dashboard_response = client.get("/demo/dashboard")
+    explanation_response = client.post("/demo/explanation")
+    health_response = client.get("/health")
+
+    assert dashboard_response.status_code == 200
+    assert explanation_response.status_code == 200
+    assert health_response.status_code == 200

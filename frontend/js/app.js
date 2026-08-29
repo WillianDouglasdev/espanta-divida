@@ -6,6 +6,8 @@ const demoState = {
   transactions: [],
   debts: [],
   debtProjections: [],
+  publicReadOnly: false,
+  publicReadOnlyMessage: "Modo demonstra\u00e7\u00e3o p\u00fablica: altera\u00e7\u00f5es est\u00e3o desabilitadas.",
 };
 
 const stageDisplay = {
@@ -49,6 +51,7 @@ const elements = {
   navButtons: document.querySelectorAll("[data-view-target]"),
   views: document.querySelectorAll(".app-view"),
   actionFeedback: document.querySelector("#action-feedback"),
+  publicDemoBanner: document.querySelector("#public-demo-banner"),
   stageLabel: document.querySelector("#stage-label"),
   stageSummary: document.querySelector("#stage-summary"),
   stageBadge: document.querySelector("#stage-badge"),
@@ -190,6 +193,46 @@ function showFeedback(message, type = "success") {
   elements.actionFeedback.setAttribute("role", type === "danger" ? "alert" : "status");
 }
 
+function isPublicReadOnly() {
+  return demoState.publicReadOnly;
+}
+
+function preventPublicWrite() {
+  if (!isPublicReadOnly()) {
+    return false;
+  }
+
+  showFeedback(demoState.publicReadOnlyMessage, "warning");
+  return true;
+}
+
+function applyPublicDemoMode() {
+  if (elements.publicDemoBanner) {
+    elements.publicDemoBanner.textContent = demoState.publicReadOnlyMessage;
+    elements.publicDemoBanner.classList.toggle("d-none", !isPublicReadOnly());
+  }
+
+  document
+    .querySelectorAll(
+      [
+        "#transaction-form input",
+        "#transaction-form select",
+        "#transaction-form button",
+        "#debt-form input",
+        "#debt-form select",
+        "#debt-form button",
+        "#savings-goal-form input",
+        "#savings-goal-form button",
+        "#purchase-goal-form input",
+        "#purchase-goal-form button",
+        "#reset-demo",
+      ].join(", "),
+    )
+    .forEach((control) => {
+      control.disabled = isPublicReadOnly();
+    });
+}
+
 function clearFeedback() {
   if (!elements.actionFeedback) {
     return;
@@ -220,6 +263,18 @@ async function apiRequest(path, options = {}) {
   }
 
   return payload;
+}
+
+async function loadDemoMode() {
+  try {
+    const mode = await apiRequest("/demo/mode");
+    demoState.publicReadOnly = Boolean(mode.read_only);
+    demoState.publicReadOnlyMessage = mode.message || demoState.publicReadOnlyMessage;
+  } catch (error) {
+    demoState.publicReadOnly = false;
+  }
+
+  applyPublicDemoMode();
 }
 
 function errorMessageFromResponse(status, payload) {
@@ -596,6 +651,7 @@ function renderError() {
 
 function renderTransactions(transactions) {
   demoState.transactions = transactions;
+  const disabledAttribute = isPublicReadOnly() ? "disabled" : "";
   if (!transactions.length) {
     elements.transactionList.innerHTML = '<p class="empty-state">Voc&ecirc; ainda n&atilde;o cadastrou nenhuma movimenta&ccedil;&atilde;o.</p>';
     return;
@@ -615,7 +671,7 @@ function renderTransactions(transactions) {
           </div>
         </div>
         <div class="record-actions">
-          <button class="btn btn-sm btn-outline-danger" type="button" data-action="delete-transaction" data-id="${transaction.id}">Excluir</button>
+          <button class="btn btn-sm btn-outline-danger" type="button" data-action="delete-transaction" data-id="${transaction.id}" ${disabledAttribute}>Excluir</button>
         </div>
       </article>
     `)
@@ -624,6 +680,7 @@ function renderTransactions(transactions) {
 
 function renderDebtManagement(debts) {
   demoState.debts = debts;
+  const disabledAttribute = isPublicReadOnly() ? "disabled" : "";
   if (!debts.length) {
     elements.debtManagementList.innerHTML = '<p class="empty-state">Voc&ecirc; ainda n&atilde;o cadastrou nenhuma d&iacute;vida.</p>';
     return;
@@ -649,8 +706,8 @@ function renderDebtManagement(debts) {
             </div>
           </div>
           <div class="record-actions">
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-action="edit-debt" data-id="${debt.id}">Editar</button>
-            <button class="btn btn-sm btn-outline-danger" type="button" data-action="delete-debt" data-id="${debt.id}">Excluir</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-action="edit-debt" data-id="${debt.id}" ${disabledAttribute}>Editar</button>
+            <button class="btn btn-sm btn-outline-danger" type="button" data-action="delete-debt" data-id="${debt.id}" ${disabledAttribute}>Excluir</button>
           </div>
         </article>
       `;
@@ -823,6 +880,9 @@ function bindEvents() {
 async function handleTransactionSubmit(event) {
   event.preventDefault();
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
 
   const payload = {
     transaction_type: elements.transactionType.value,
@@ -852,6 +912,9 @@ async function handleTransactionSubmit(event) {
 async function handleTransactionListClick(event) {
   const button = event.target.closest("[data-action='delete-transaction']");
   if (!button) {
+    return;
+  }
+  if (preventPublicWrite()) {
     return;
   }
 
@@ -925,6 +988,9 @@ async function handleDiagnosisExplanation() {
 async function handleDebtSubmit(event) {
   event.preventDefault();
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
 
   const debtId = elements.debtId.value;
   const path = debtId ? `/debts/${debtId}` : `/profiles/${demoState.profileId}/debts`;
@@ -948,11 +1014,17 @@ async function handleDebtListClick(event) {
 
   const debt = demoState.debts.find((item) => item.id === button.dataset.id);
   if (button.dataset.action === "edit-debt" && debt) {
+    if (preventPublicWrite()) {
+      return;
+    }
     fillDebtForm(debt);
     return;
   }
 
   if (button.dataset.action === "delete-debt") {
+    if (preventPublicWrite()) {
+      return;
+    }
     try {
       await apiRequest(`/debts/${button.dataset.id}`, { method: "DELETE" });
       clearDebtEdit();
@@ -967,6 +1039,9 @@ async function handleDebtListClick(event) {
 async function handleSavingsGoalSubmit(event) {
   event.preventDefault();
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
 
   try {
     await apiRequest(`/profiles/${demoState.profileId}/savings-goal`, {
@@ -989,6 +1064,9 @@ async function handleSavingsGoalSubmit(event) {
 async function handlePurchaseGoalSubmit(event) {
   event.preventDefault();
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
 
   try {
     await apiRequest(`/profiles/${demoState.profileId}/purchase-goal`, {
@@ -1009,6 +1087,10 @@ async function handlePurchaseGoalSubmit(event) {
 
 async function handleDeleteSavingsGoal() {
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
+
   try {
     await apiRequest(`/profiles/${demoState.profileId}/savings-goal`, { method: "DELETE" });
     await refreshAll();
@@ -1020,6 +1102,10 @@ async function handleDeleteSavingsGoal() {
 
 async function handleDeletePurchaseGoal() {
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
+
   try {
     await apiRequest(`/profiles/${demoState.profileId}/purchase-goal`, { method: "DELETE" });
     await refreshAll();
@@ -1031,6 +1117,10 @@ async function handleDeletePurchaseGoal() {
 
 async function handleResetDemo() {
   clearFeedback();
+  if (preventPublicWrite()) {
+    return;
+  }
+
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
     elements.resetDemo.textContent = "Confirmar restaura\u00e7\u00e3o";
@@ -1051,10 +1141,16 @@ async function handleResetDemo() {
   }
 }
 
-if (elements.stageLabel) {
+async function initializeDemo() {
   bindEvents();
   toggleTransactionCategory();
-  refreshAll().catch(() => {
+  await loadDemoMode();
+  await refreshAll();
+  applyPublicDemoMode();
+}
+
+if (elements.stageLabel) {
+  initializeDemo().catch(() => {
     renderError();
     showFeedback("API indispon\u00edvel. Inicie a API localmente para usar a demo.", "danger");
   });

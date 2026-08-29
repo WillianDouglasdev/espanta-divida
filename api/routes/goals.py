@@ -9,6 +9,7 @@ from api.schemas.goals import (
     SavingsGoalUpsert,
 )
 from api.services.data_service import FinanceDataService, get_finance_data_service
+from api.services.public_demo_guard import require_writable_demo
 
 router = APIRouter(tags=["goals"])
 
@@ -21,7 +22,11 @@ def get_current_savings_goal(
     return service.get_current_savings_goal(profile_id)
 
 
-@router.put("/profiles/{profile_id}/savings-goal", response_model=SavingsGoalRead)
+@router.put(
+    "/profiles/{profile_id}/savings-goal",
+    response_model=SavingsGoalRead,
+    dependencies=[Depends(require_writable_demo)],
+)
 def upsert_savings_goal(
     profile_id: UUID,
     goal: SavingsGoalUpsert,
@@ -30,7 +35,11 @@ def upsert_savings_goal(
     return service.upsert_savings_goal(profile_id, goal)
 
 
-@router.delete("/profiles/{profile_id}/savings-goal", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/profiles/{profile_id}/savings-goal",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_writable_demo)],
+)
 def delete_current_savings_goal(
     profile_id: UUID,
     service: FinanceDataService = Depends(get_finance_data_service),
@@ -47,7 +56,11 @@ def get_planned_purchase_goal(
     return service.get_planned_purchase_goal(profile_id)
 
 
-@router.put("/profiles/{profile_id}/purchase-goal", response_model=PurchaseGoalRead)
+@router.put(
+    "/profiles/{profile_id}/purchase-goal",
+    response_model=PurchaseGoalRead,
+    dependencies=[Depends(require_writable_demo)],
+)
 def upsert_purchase_goal(
     profile_id: UUID,
     goal: PurchaseGoalUpsert,
@@ -56,7 +69,11 @@ def upsert_purchase_goal(
     return service.upsert_purchase_goal(profile_id, goal)
 
 
-@router.delete("/profiles/{profile_id}/purchase-goal", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/profiles/{profile_id}/purchase-goal",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_writable_demo)],
+)
 def delete_planned_purchase_goal(
     profile_id: UUID,
     service: FinanceDataService = Depends(get_finance_data_service),
